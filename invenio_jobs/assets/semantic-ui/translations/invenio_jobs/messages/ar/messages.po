@@ -1,30 +1,26 @@
-# 
 # Translators:
 # Tibor Simko <tibor.simko@cern.ch>, 2025
 # Bessem Aamira <bessemamira@gmail.com>, 2025
-# Salaheddine Ben Ali <salaheddine.benali@cnudst.tn>, 2025
+# Salaheddine Ben Ali <salaheddine.benali@cnudst.tn>, 2026
 # 
 msgid ""
 msgstr ""
 "Project-Id-Version: i18next-conv\n"
-"POT-Creation-Date: 2025-07-08T19:01:15.884Z\n"
+"POT-Creation-Date: 2026-06-22T20:49:53.298Z\n"
 "PO-Revision-Date: 2025-07-08 19:01+0000\n"
-"Last-Translator: Salaheddine Ben Ali <salaheddine.benali@cnudst.tn>, 2025\n"
+"Last-Translator: Salaheddine Ben Ali <salaheddine.benali@cnudst.tn>, 2026\n"
 "Language-Team: Arabic (https://app.transifex.com/inveniosoftware/teams/23537/ar/)\n"
-"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Language: ar\n"
 "Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
 "mime-version: 1.0\n"
 
 msgid "Schedule Job"
-msgstr ""
-
-msgid "Job Details"
-msgstr ""
+msgstr "جدولة العمل"
 
 msgid "Status "
-msgstr ""
+msgstr "الحالة"
 
 msgid "Name"
 msgstr "إسم"
@@ -33,25 +29,25 @@ msgid "Active"
 msgstr "مفعٌل"
 
 msgid "Inactive"
-msgstr "غير نشط"
+msgstr "غير مفعّل"
 
 msgid "Last run"
-msgstr ""
+msgstr "آخر تشغيل"
 
 msgid "Started by"
-msgstr ""
+msgstr "تبدأ بـ"
 
 msgid "System"
 msgstr "نظام"
 
 msgid "Next run"
-msgstr ""
+msgstr "التشغيل القادم"
 
 msgid "Advanced configuration"
-msgstr ""
+msgstr "إعدادات متقدّمة"
 
 msgid "Reference configuration of this job:"
-msgstr ""
+msgstr "مرجع إعدادات هذا العمل:"
 
 msgid "Cancel"
 msgstr "إلغاء"
@@ -60,42 +56,44 @@ msgid ""
 "<0>Custom args:</0> when provided, the input below will override any "
 "arguments specified above."
 msgstr ""
+"<0>وسائط مخصصة:</0>عند توفيرها، سيتم تجاوز أي وسائط محددة أعلاه من خلال "
+"الإدخال أدناه."
 
 msgid "Run"
 msgstr "شغّل"
 
 msgid "Duration"
-msgstr ""
+msgstr "المدّة "
 
 msgid "Waiting"
-msgstr ""
+msgstr "في الانتظار"
 
 msgid "Message"
-msgstr "رسالة"
+msgstr "إرساليّة"
 
 msgid "Show less"
 msgstr "أظهر أقل"
 
 msgid "Show all"
-msgstr ""
+msgstr "أظهر الكل"
 
 msgid "Success"
 msgstr "نجاح العمليّة"
 
 msgid "Job {{title}} has been scheduled."
-msgstr ""
+msgstr "المهمّة {{title}} وقع جدولتها."
 
 msgid "Unable to set schedule."
-msgstr ""
+msgstr "تعذّر تحديد الموعد."
 
 msgid "Save"
 msgstr "حفظ"
 
 msgid "Queued"
-msgstr ""
+msgstr "على قائمة الانتظار"
 
 msgid "Running"
-msgstr ""
+msgstr "طور التشغيل"
 
 msgid "Failed"
 msgstr "فشلت"
@@ -104,13 +102,49 @@ msgid "Warning"
 msgstr "تحذير"
 
 msgid "Cancelling"
-msgstr ""
+msgstr "إلغاء"
 
 msgid "Cancelled"
 msgstr "ملغى"
 
 msgid "Partial Success"
-msgstr ""
+msgstr "نجاح جزئي"
 
 msgid "Stop"
-msgstr ""
+msgstr "قف"
+
+msgid "No logs to display"
+msgstr " لا توجد سجلات لعرضها."
+
+msgid "Possible reasons include:"
+msgstr " من الأسباب المحتملة:"
+
+msgid "The job has not produced any logs yet."
+msgstr " لم تنتج المهمة أي سجلات حتى الآن."
+
+msgid "Logs were deleted due to the retention policy."
+msgstr " تم حذف السجلات وفقًا لسياسة الاحتفاظ بالبيانات."
+
+msgid "Error Fetching Logs"
+msgstr " خطأ أثناء جلب السجلات"
+
+msgid "Job run"
+msgstr " تشغيل المهمة"
+
+msgid "mins"
+msgstr "برهة"
+
+msgid "Not yet started"
+msgstr " لم يبدأ بعد"
+
+msgid "Log results truncated"
+msgstr " تم اقتطاع نتائج السجل."
+
+msgid "Job failed"
+msgstr " فشلت المهمة"
+
+msgid "Job partially succeeded"
+msgstr " نجحت المهمة جزئيًا"
+
+msgid "error(s) found in logs below"
+msgstr " عُثر على  خطء (أخطاء) في السجلات أدناه"
