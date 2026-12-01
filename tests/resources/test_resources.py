@@ -60,7 +60,6 @@ def test_simple_flow(mock_apply_async, app, db, client, user):
 
     # Activate the job (i.e. update)
     job_payload["args"] = {}
-    job_payload["custom_args"] = "{}"
 
     res = client.put(
         f"/jobs/{job_id}",
@@ -248,14 +247,6 @@ def test_simple_flow(mock_apply_async, app, db, client, user):
         "test_flag": True,
         "since": "2025-11-20T12:18:00+00:00",
     }
-    custom_args = """
-    {
-        "custom_arg1": "value1",
-        "custom_arg2": {"nested_arg1": "nested_value1"},
-        "test_flag": false
-    }
-    """
-    job_payload["custom_args"] = custom_args
     res = client.put(
         f"/jobs/{job_id}",
         json={**job_payload, "active": True},
@@ -264,16 +255,11 @@ def test_simple_flow(mock_apply_async, app, db, client, user):
     expected_job["run_args"] = {
         "test_flag": True,
         "since": "2025-11-20T12:18:00+00:00",
-        "custom_args": {
-            "custom_arg1": "value1",
-            "custom_arg2": {"nested_arg1": "nested_value1"},
-            "test_flag": False,
-        },
     }
     expected_job["args"] = deepcopy(expected_job["run_args"])
-    expected_job["default_args"] = (
-        '{"test_flag": false, "custom_arg1": "value1", "custom_arg2": {"nested_arg1": "nested_value1"}}'
-    )
+    # Only the arguments built by the job type are executed, unknown ones
+    # (e.g. "test_flag") are dropped.
+    expected_job["default_args"] = '{"since": "2025-11-20T12:18:00+00:00"}'
 
     assert res.json["run_args"] == expected_job["run_args"]
     assert res.json["default_args"] == expected_job["default_args"]
@@ -288,11 +274,7 @@ def test_simple_flow(mock_apply_async, app, db, client, user):
     )
     assert res.status_code == 201
     expected_run_args = {
-        "args": {
-            "custom_arg1": "value1",
-            "custom_arg2": {"nested_arg1": "nested_value1"},
-            "test_flag": False,
-        },
+        "args": {"since": "2025-11-20T12:18:00+00:00"},
         "job_arg_schema": "custom",
     }
 
@@ -447,7 +429,6 @@ def test_jobs_update(db, client, jobs):
             "default_queue": "celery",
             "default_args": "{}",
             "args": {},
-            "custom_args": "{}",
         },
     )
     assert res.status_code == 200
@@ -782,3 +763,44 @@ def test_job_template_args(mock_apply_async, app, db, client, user):
         },
     }
     assert res.json == expected_run
+
+
+@patch.object(execute_run, "apply_async")
+def test_forged_args_are_not_executed(mock_apply_async, app, db, client, user, jobs):
+    """Ensure forged arguments cannot be injected into a task execution.
+
+    The removed "custom args" feature used to pass an administrator-provided
+    JSON payload verbatim as the task's keyword arguments. Only the arguments
+    built by the job type itself are executed now.
+    """
+    client = user.login(client)
+    job_id = jobs.simple.id
+    forged_args = '{"forged_arg": "secret"}'
+
+    res = client.put(
+        f"/jobs/{job_id}",
+        json={
+            "title": "Test job",
+            "task": "update_expired_embargos",
+            "active": True,
+            "default_queue": "celery",
+            "args": {"since": "2025-11-20T12:18:00+00:00"},
+            "custom_args": forged_args,
+        },
+    )
+    assert res.status_code == 200
+    assert res.json["run_args"] == {"since": "2025-11-20T12:18:00+00:00"}
+    assert res.json["default_args"] == '{"since": "2025-11-20T12:18:00+00:00"}'
+
+    res = client.post(
+        f"/jobs/{job_id}/runs",
+        json={
+            "title": "Manual run",
+            "queue": "celery",
+            "custom_args": forged_args,
+        },
+    )
+    assert res.status_code == 201
+
+    run = Run.query.filter_by(id=res.json["id"]).one()
+    assert run.args == {"since": "2025-11-20T12:18:00+00:00"}
