@@ -36,11 +36,17 @@ def _dump_dict(model):
     return {c.key: getattr(model, c.key) for c in sa.inspect(model).mapper.column_attrs}
 
 
-def _split_task_arguments(task_arguments=None):
-    """Split task arguments from custom arguments."""
+def _task_arguments(task_arguments=None):
+    """Return a copy of the stored task arguments, without the removed ones.
+
+    Jobs stored before v13.0.0 can still hold arguments of the removed "custom
+    args" feature in their ``run_args``. The ``1796122800`` Alembic recipe
+    drops them, but they are ignored here as well, so that such a job keeps
+    running with the arguments built by its job type instead of failing.
+    """
     task_arguments = deepcopy(task_arguments or {})
-    custom_args = task_arguments.pop("custom_args", None)
-    return task_arguments, custom_args
+    task_arguments.pop("custom_args", None)
+    return task_arguments
 
 
 class Job(db.Model, db.Timestamp):
@@ -82,10 +88,8 @@ class Job(db.Model, db.Timestamp):
     @property
     def default_args(self):
         """Compute default job arguments."""
-        task_arguments, custom_args = _split_task_arguments(self.run_args)
-        return Task.get(self.task)._build_task_arguments(
-            custom_args=custom_args, job_obj=self, **task_arguments
-        )
+        task_arguments = _task_arguments(self.run_args)
+        return Task.get(self.task)._build_task_arguments(job_obj=self, **task_arguments)
 
     @property
     def parsed_schedule(self):
@@ -99,18 +103,6 @@ class Job(db.Model, db.Timestamp):
             return crontab(**schedule)
         elif stype == "interval":
             return timedelta(**schedule)
-
-    def set_run_args(self, value):
-        """Custom setter for run_args.
-
-        If Job has already custom_args set and the new value is empty,
-        keep the args in DB.
-        """
-        if self.run_args:
-            current_custom_args = self.run_args.get("custom_args")
-            if not value.get("custom_args") and current_custom_args:
-                value["custom_args"] = current_custom_args
-        self.run_args = value
 
     def dump(self):
         """Dump the job as a dictionary."""
@@ -222,10 +214,8 @@ class Run(db.Model, db.Timestamp):
     @classmethod
     def generate_args(cls, job, task_arguments=None):
         """Generate new run args."""
-        task_arguments, custom_args = _split_task_arguments(task_arguments)
-        args = Task.get(job.task)._build_task_arguments(
-            job_obj=job, custom_args=custom_args, **task_arguments
-        )
+        task_arguments = _task_arguments(task_arguments)
+        args = Task.get(job.task)._build_task_arguments(job_obj=job, **task_arguments)
 
         args = json.dumps(args, default=job_arg_json_dumper)
         args = json.loads(args)
