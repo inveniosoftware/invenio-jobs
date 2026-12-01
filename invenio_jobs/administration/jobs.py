@@ -239,14 +239,6 @@ class JobsEditView(JobsAdminMixin, JobsFormMixin, AdminResourceEditView):
             "text": _("Current Job Configuration"),
             "description": _("The configuration used for this Job."),
         }
-        edit_form_fields["custom_args"] = {
-            "order": 11,
-            "text": _("Custom Arguments"),
-            "description": _(
-                "When provided, the input below "
-                "will override any arguments specified above."
-            ),
-        }
 
         return edit_form_fields
 

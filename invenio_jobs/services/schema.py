@@ -6,7 +6,6 @@
 """Service schemas."""
 
 import inspect
-import json
 from copy import deepcopy
 from datetime import datetime, timezone
 
@@ -248,15 +247,19 @@ class JobSchema(Schema, FieldPermissionsMixin):
 
     @pre_load
     def args_adapter(self, obj, many, **kwargs):
-        """Adapt UI schema args to the service schema."""
+        """Adapt UI schema args to the service schema.
+
+        Custom args can only be configured directly in the database: a client
+        can neither write ``run_args`` nor smuggle custom args through the
+        ``args`` input.
+        """
+        obj.pop("run_args", None)
         if "args" in obj:
             args = obj.pop("args") or {}
+            args.pop("custom_args", None)
             obj["run_args"] = {
                 **args,
             }
-            custom_args = json.loads(obj.pop("custom_args", "{}"))
-            if custom_args:
-                obj["run_args"]["custom_args"] = custom_args
         return obj
 
 
@@ -273,14 +276,6 @@ class JobEditSchema(JobSchema):
             "type": "dynamic",
             "endpoint": "/api/tasks/<item_id>/args",
             "depends_on": "task",
-        },
-    )
-    custom_args = fields.Raw(
-        load_default=dict,
-        allow_none=True,
-        metadata={
-            "title": "Custom args",
-            "description": "Advanced configuration for seasoned administrators.",
         },
     )
 
@@ -367,25 +362,9 @@ class RunSchema(Schema, FieldPermissionsMixin):
             "depends_on": "task",
         },
     )
-    custom_args = fields.Raw(
-        load_default=dict,
-        allow_none=True,
-        metadata={
-            "title": "Custom args",
-            "description": "Advanced configuration for seasoned administrators.",
-        },
-    )
     queue = fields.String(
         validate=LazyOneOf(choices=lambda: current_jobs.queues.keys()),
     )
-
-    @post_load
-    def load_custom_args(self, obj, many, **kwargs):
-        """Load custom args if present."""
-        custom_args = obj.pop("custom_args")
-        if custom_args:
-            obj["args"]["custom_args"] = json.loads(custom_args)
-        return obj
 
 
 class LogContextSchema(Schema):

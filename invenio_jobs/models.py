@@ -103,12 +103,12 @@ class Job(db.Model, db.Timestamp):
     def set_run_args(self, value):
         """Custom setter for run_args.
 
-        If Job has already custom_args set and the new value is empty,
-        keep the args in DB.
+        Custom args can only be configured directly in the database, so they
+        are never part of the new value and are always kept.
         """
         if self.run_args:
             current_custom_args = self.run_args.get("custom_args")
-            if not value.get("custom_args") and current_custom_args:
+            if current_custom_args:
                 value["custom_args"] = current_custom_args
         self.run_args = value
 

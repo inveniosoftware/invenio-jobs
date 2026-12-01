@@ -13,7 +13,7 @@ from unittest.mock import patch
 import pytest
 
 from invenio_jobs.logging.jobs import EMPTY_JOB_CTX, job_context
-from invenio_jobs.models import Run, RunStatusEnum
+from invenio_jobs.models import Job, Run, RunStatusEnum
 from invenio_jobs.tasks import execute_run
 
 
@@ -60,7 +60,6 @@ def test_simple_flow(mock_apply_async, app, db, client, user):
 
     # Activate the job (i.e. update)
     job_payload["args"] = {}
-    job_payload["custom_args"] = "{}"
 
     res = client.put(
         f"/jobs/{job_id}",
@@ -248,14 +247,6 @@ def test_simple_flow(mock_apply_async, app, db, client, user):
         "test_flag": True,
         "since": "2025-11-20T12:18:00+00:00",
     }
-    custom_args = """
-    {
-        "custom_arg1": "value1",
-        "custom_arg2": {"nested_arg1": "nested_value1"},
-        "test_flag": false
-    }
-    """
-    job_payload["custom_args"] = custom_args
     res = client.put(
         f"/jobs/{job_id}",
         json={**job_payload, "active": True},
@@ -264,16 +255,11 @@ def test_simple_flow(mock_apply_async, app, db, client, user):
     expected_job["run_args"] = {
         "test_flag": True,
         "since": "2025-11-20T12:18:00+00:00",
-        "custom_args": {
-            "custom_arg1": "value1",
-            "custom_arg2": {"nested_arg1": "nested_value1"},
-            "test_flag": False,
-        },
     }
     expected_job["args"] = deepcopy(expected_job["run_args"])
-    expected_job["default_args"] = (
-        '{"test_flag": false, "custom_arg1": "value1", "custom_arg2": {"nested_arg1": "nested_value1"}}'
-    )
+    # Only the arguments built by the job type are executed, unknown ones
+    # (e.g. "test_flag") are dropped.
+    expected_job["default_args"] = '{"since": "2025-11-20T12:18:00+00:00"}'
 
     assert res.json["run_args"] == expected_job["run_args"]
     assert res.json["default_args"] == expected_job["default_args"]
@@ -288,11 +274,7 @@ def test_simple_flow(mock_apply_async, app, db, client, user):
     )
     assert res.status_code == 201
     expected_run_args = {
-        "args": {
-            "custom_arg1": "value1",
-            "custom_arg2": {"nested_arg1": "nested_value1"},
-            "test_flag": False,
-        },
+        "args": {"since": "2025-11-20T12:18:00+00:00"},
         "job_arg_schema": "custom",
     }
 
@@ -447,7 +429,6 @@ def test_jobs_update(db, client, jobs):
             "default_queue": "celery",
             "default_args": "{}",
             "args": {},
-            "custom_args": "{}",
         },
     )
     assert res.status_code == 200
@@ -782,3 +763,73 @@ def test_job_template_args(mock_apply_async, app, db, client, user):
         },
     }
     assert res.json == expected_run
+
+
+@patch.object(execute_run, "apply_async")
+def test_custom_args_are_database_only(mock_apply_async, app, db, client, user, jobs):
+    """Test that custom args can only be configured in the database.
+
+    They take precedence over the arguments built by the job type, but no API
+    input can set them: neither ``run_args``, which is built from the ``args``
+    input only, nor the ``args`` input itself.
+    """
+    client = user.login(client)
+    job_id = jobs.simple.id
+    custom_args = {"custom_arg1": "value1"}
+    job_payload = {
+        "title": "Test job",
+        "task": "update_expired_embargos",
+        "default_queue": "celery",
+    }
+
+    # Custom args cannot be set through ``run_args``...
+    res = client.put(
+        f"/jobs/{job_id}",
+        json={**job_payload, "run_args": {"custom_args": {"forged_arg": "secret"}}},
+    )
+    assert res.status_code == 200
+    assert res.json["run_args"] is None
+
+    # ...nor smuggled in through the ``args`` input
+    res = client.put(
+        f"/jobs/{job_id}",
+        json={
+            **job_payload,
+            "args": {
+                "since": "2025-11-20T12:18:00+00:00",
+                "custom_args": {"forged_arg": "secret"},
+            },
+        },
+    )
+    assert res.status_code == 200
+    assert res.json["run_args"] == {"since": "2025-11-20T12:18:00+00:00"}
+
+    # Custom args set in the database take precedence over the built arguments
+    job = Job.query.filter_by(id=job_id).one()
+    job.run_args = {**job.run_args, "custom_args": custom_args}
+    db.session.commit()
+
+    res = client.get(f"/jobs/{job_id}")
+    assert res.status_code == 200
+    assert res.json["default_args"] == json.dumps(custom_args)
+
+    # ...and editing the job's args keeps them
+    res = client.put(
+        f"/jobs/{job_id}",
+        json={**job_payload, "args": {"since": "2025-11-21T12:18:00+00:00"}},
+    )
+    assert res.status_code == 200
+    assert res.json["run_args"] == {
+        "since": "2025-11-21T12:18:00+00:00",
+        "custom_args": custom_args,
+    }
+
+    # ...and are what a run executes
+    res = client.post(
+        f"/jobs/{job_id}/runs",
+        json={"title": "Manual run", "queue": "celery"},
+    )
+    assert res.status_code == 201
+
+    run = Run.query.filter_by(id=res.json["id"]).one()
+    assert run.args == custom_args
