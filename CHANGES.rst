@@ -8,6 +8,10 @@
 Changes
 =======
 
+Version v13.0.0 (released 2026-12-01)
+
+- security: remove custom args functionality
+
 Version v12.0.2 (released 2026-11-19)
 
 - fix(tests): Check if last successful run is picked up
