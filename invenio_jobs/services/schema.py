@@ -6,7 +6,6 @@
 """Service schemas."""
 
 import inspect
-import json
 from copy import deepcopy
 from datetime import datetime, timezone
 
@@ -254,9 +253,6 @@ class JobSchema(Schema, FieldPermissionsMixin):
             obj["run_args"] = {
                 **args,
             }
-            custom_args = json.loads(obj.pop("custom_args", "{}"))
-            if custom_args:
-                obj["run_args"]["custom_args"] = custom_args
         return obj
 
 
@@ -273,14 +269,6 @@ class JobEditSchema(JobSchema):
             "type": "dynamic",
             "endpoint": "/api/tasks/<item_id>/args",
             "depends_on": "task",
-        },
-    )
-    custom_args = fields.Raw(
-        load_default=dict,
-        allow_none=True,
-        metadata={
-            "title": "Custom args",
-            "description": "Advanced configuration for seasoned administrators.",
         },
     )
 
@@ -367,25 +355,9 @@ class RunSchema(Schema, FieldPermissionsMixin):
             "depends_on": "task",
         },
     )
-    custom_args = fields.Raw(
-        load_default=dict,
-        allow_none=True,
-        metadata={
-            "title": "Custom args",
-            "description": "Advanced configuration for seasoned administrators.",
-        },
-    )
     queue = fields.String(
         validate=LazyOneOf(choices=lambda: current_jobs.queues.keys()),
     )
-
-    @post_load
-    def load_custom_args(self, obj, many, **kwargs):
-        """Load custom args if present."""
-        custom_args = obj.pop("custom_args")
-        if custom_args:
-            obj["args"]["custom_args"] = json.loads(custom_args)
-        return obj
 
 
 class LogContextSchema(Schema):
