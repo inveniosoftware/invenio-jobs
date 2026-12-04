@@ -15,6 +15,7 @@ import sqlalchemy as sa
 from celery.schedules import crontab
 from invenio_accounts.models import User
 from invenio_db import db
+from invenio_records_resources.records import ColumnDumpMixin
 from invenio_users_resources.records import UserAggregate
 from sqlalchemy.dialects import postgresql
 from sqlalchemy_utils.types import ChoiceType, JSONType, UUIDType
@@ -31,11 +32,6 @@ JSON = (
 )
 
 
-def _dump_dict(model):
-    """Dump a model to a dictionary."""
-    return {c.key: getattr(model, c.key) for c in sa.inspect(model).mapper.column_attrs}
-
-
 def _split_task_arguments(task_arguments=None):
     """Split task arguments from custom arguments."""
     task_arguments = deepcopy(task_arguments or {})
@@ -43,7 +39,7 @@ def _split_task_arguments(task_arguments=None):
     return task_arguments, custom_args
 
 
-class Job(db.Model, db.Timestamp):
+class Job(db.Model, db.Timestamp, ColumnDumpMixin):
     """Job model."""
 
     __tablename__ = "jobs_job"
@@ -112,10 +108,6 @@ class Job(db.Model, db.Timestamp):
                 value["custom_args"] = current_custom_args
         self.run_args = value
 
-    def dump(self):
-        """Dump the job as a dictionary."""
-        return _dump_dict(self)
-
 
 class RunStatusEnum(enum.Enum):
     """Enumeration of a run's possible states."""
@@ -130,7 +122,7 @@ class RunStatusEnum(enum.Enum):
     PARTIAL_SUCCESS = "P"
 
 
-class Run(db.Model, db.Timestamp):
+class Run(db.Model, db.Timestamp, ColumnDumpMixin):
     """Run model."""
 
     __tablename__ = "jobs_run"
@@ -236,7 +228,7 @@ class Run(db.Model, db.Timestamp):
         """Dump the run as a dictionary."""
         from invenio_jobs.services.schema import JobArgumentsSchema
 
-        dict_run = _dump_dict(self)
+        dict_run = super().dump()
         serialized_args = JobArgumentsSchema().load({"args": dict_run["args"]})
 
         dict_run["args"] = serialized_args
