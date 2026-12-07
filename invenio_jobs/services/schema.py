@@ -67,7 +67,7 @@ class TaskSchema(Schema, FieldPermissionsMixin):
 
 
 class IntervalScheduleSchema(Schema):
-    """Schema for an interval schedule based on ``datetime.timedelta``."""
+    """Schema for an interval schedule based on `datetime.timedelta`."""
 
     type = fields.Constant("interval")
 
