@@ -85,18 +85,13 @@ class JobType(ABC):
         return {}
 
     @classmethod
-    def _build_task_arguments(cls, job_obj, since=None, custom_args=None, **kwargs):
+    def _build_task_arguments(cls, job_obj, since=None, **kwargs):
         """Build dict of arguments injected on task execution.
 
         :param job_obj (Job): the Job object.
         :param since (datetime): last time the job was executed.
-        :param custom_args (dict): when provided, takes precedence over any other
-            provided argument.
         :return: a dict of arguments to be injected on task execution.
         """
-        if custom_args:
-            return custom_args
-
         last_success = job_obj.last_runs.get("success")
 
         if since is None and last_success and last_success.started_at:

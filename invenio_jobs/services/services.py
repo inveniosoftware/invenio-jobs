@@ -165,10 +165,7 @@ class JobsService(BaseService):
         )
 
         for key, value in valid_data.items():
-            if key == "run_args":
-                job.set_run_args(value)
-            else:
-                setattr(job, key, value)
+            setattr(job, key, value)
         uow.register(ModelCommitOp(job))
         return self.result_item(self, identity, job, links_tpl=self.links_item_tpl)
 
