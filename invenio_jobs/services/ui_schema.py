@@ -8,7 +8,7 @@ from marshmallow_oneofschema import OneOfSchema
 
 
 class IntervalScheduleUISchema(Schema):
-    """Schema for an interval schedule based on ``datetime.timedelta``."""
+    """Schema for an interval schedule based on `datetime.timedelta`."""
 
     microseconds = fields.Integer(metadata={"title": "Microseconds", "order": 1})
     milliseconds = fields.Integer(metadata={"title": "Milliseconds", "order": 2})
