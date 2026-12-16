@@ -8,6 +8,13 @@
 Changes
 =======
 
+Version v13.0.0 (released 2026-12-16)
+
+- feat: remove custom args input from the REST API and the administration UI
+
+  Custom args can only be configured directly in the database. Existing ones
+  are kept and still take precedence over a job's built arguments.
+
 Version v12.0.2 (released 2026-11-19)
 
 - fix(tests): Check if last successful run is picked up
