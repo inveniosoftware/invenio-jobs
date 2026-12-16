@@ -8,6 +8,6 @@
 
 from .ext import InvenioJobs
 
-__version__ = "12.0.2"
+__version__ = "13.0.0"
 
 __all__ = ("__version__", "InvenioJobs")
