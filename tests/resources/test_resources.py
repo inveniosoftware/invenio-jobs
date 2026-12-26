@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: 2024-2026 CERN.
 # SPDX-FileCopyrightText: 2025-2026 Graz University of Technology.
+# SPDX-FileCopyrightText: 2026 Brandon Yee.
 # SPDX-License-Identifier: MIT
 
 """Resource tests."""
@@ -431,6 +432,48 @@ def test_jobs_create(db, client):
         "notification_emails": None,
         "notification_statuses": None,
     }
+
+
+@pytest.mark.parametrize(
+    "interval",
+    [
+        {},
+        {"minutes": 0, "seconds": 0},
+        {"days": -1},
+        {"hours": 1, "minutes": -60},
+        {"days": 1_000_000_000},
+    ],
+)
+def test_invalid_interval(client, jobs, interval):
+    """Reject invalid intervals without replacing the saved schedule."""
+    url = f"/jobs/{jobs.interval.id}"
+    job = client.get(url).json
+    res = client.put(
+        url,
+        json={
+            "title": job["title"],
+            "task": job["task"],
+            "schedule": {"type": "interval", **interval},
+        },
+    )
+    assert res.status_code == 400
+    assert res.json["errors"][0]["field"] == "schedule._schema"
+    assert client.get(url).json["schedule"] == job["schedule"]
+
+
+def test_positive_interval(db, client):
+    """Accept an interval whose components add up to one microsecond."""
+    schedule = {"type": "interval", "seconds": 1, "microseconds": -999999}
+    res = client.post(
+        "/jobs",
+        json={
+            "title": "Test interval job",
+            "task": "update_expired_embargos",
+            "schedule": schedule,
+        },
+    )
+    assert res.status_code == 201
+    assert res.json["schedule"] == schedule
 
 
 def test_jobs_update(db, client, jobs):

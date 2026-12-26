@@ -1,5 +1,6 @@
 /*
  * SPDX-FileCopyrightText: 2024 CERN
+ * SPDX-FileCopyrightText: 2026 Brandon Yee
  * SPDX-License-Identifier: MIT
  */
 
@@ -28,7 +29,6 @@ export class ScheduleJobModal extends Component {
 
   handleSubmit = async (values) => {
     const { addNotification } = this.context;
-    this.setState({ loading: true });
     const { apiUrl, data, actionSuccessCallback, payloadSchema } = this.props;
     const { selectedOption } = values;
 
@@ -37,6 +37,7 @@ export class ScheduleJobModal extends Component {
     const filteredValues = Object.keys(values).reduce((acc, key) => {
       if (
         key !== "selectedOption" && // Exclude the selectedOption itself
+        !(selectedOption === "interval" && values[key] === "") &&
         Object.prototype.hasOwnProperty.call(
           selectedOptionSchema?.properties,
           key
@@ -47,6 +48,17 @@ export class ScheduleJobModal extends Component {
       return acc;
     }, {});
 
+    if (
+      selectedOption === "interval" &&
+      !Object.values(filteredValues).some((value) => value > 0)
+    ) {
+      this.setState({
+        error: i18next.t("The interval must be greater than zero."),
+      });
+      return;
+    }
+
+    this.setState({ loading: true, error: undefined });
     const payload = {
       ...data,
       schedule: {
@@ -68,9 +80,16 @@ export class ScheduleJobModal extends Component {
       });
       actionSuccessCallback();
     } catch (error) {
-      const errorMessage = error?.response?.data?.message || error?.message;
+      const response = error?.response?.data;
+      const scheduleError = Array.isArray(response?.errors)
+        ? response.errors.find((item) => item?.field === "schedule._schema")
+        : undefined;
+      const messages = scheduleError?.messages;
       this.setState({
-        error: errorMessage,
+        error:
+          Array.isArray(messages) && typeof messages[0] === "string"
+            ? messages[0]
+            : i18next.t(response?.message || error?.message),
         loading: false,
       });
     }
@@ -101,7 +120,7 @@ export class ScheduleJobModal extends Component {
               <Modal.Content>
                 <ErrorMessage
                   header={i18next.t("Unable to set schedule.")}
-                  content={i18next.t(error)}
+                  content={error}
                   icon="exclamation"
                   className="text-align-left"
                   negative

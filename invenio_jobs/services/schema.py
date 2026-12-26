@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2024 CERN.
 # SPDX-FileCopyrightText: 2025 Graz University of Technology.
 # SPDX-FileCopyrightText: 2026 KTH Royal Institute of Technology.
+# SPDX-FileCopyrightText: 2026 Brandon Yee.
 # SPDX-License-Identifier: MIT
 
 """Service schemas."""
@@ -8,12 +9,22 @@
 import inspect
 import json
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from dateutil.parser import isoparse
 from invenio_i18n import lazy_gettext as _
 from invenio_users_resources.services import schemas as user_schemas
-from marshmallow import EXCLUDE, Schema, fields, post_load, pre_dump, pre_load, validate
+from marshmallow import (
+    EXCLUDE,
+    Schema,
+    ValidationError,
+    fields,
+    post_load,
+    pre_dump,
+    pre_load,
+    validate,
+    validates_schema,
+)
 from marshmallow_oneofschema import OneOfSchema
 from marshmallow_utils.fields import SanitizedUnicode, TZDateTime
 from marshmallow_utils.permissions import FieldPermissionsMixin
@@ -78,6 +89,17 @@ class IntervalScheduleSchema(Schema):
     minutes = fields.Integer()
     hours = fields.Integer()
     weeks = fields.Integer()
+
+    @validates_schema
+    def validate_interval(self, data, **kwargs):
+        """Prevent jobs from becoming due immediately after every run."""
+        units = {key: value for key, value in data.items() if key != "type"}
+        try:
+            interval = timedelta(**units)
+        except OverflowError as exc:
+            raise ValidationError(_("The interval is out of range.")) from exc
+        if interval <= timedelta(0):
+            raise ValidationError(_("The interval must be greater than zero."))
 
 
 class CrontabScheduleSchema(Schema):
