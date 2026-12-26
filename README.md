@@ -16,6 +16,8 @@ InvenioRDM module for jobs management.
 
 This module adds a custom scheduler to schedule jobs that exist in the local database.
 
+Interval schedules require a positive total duration. For example, `{"type": "interval", "minutes": 15}` runs a job every 15 minutes. Omitted units count as zero.
+
 To use this scheduler, the following command can be run locally:
 
 ```console
