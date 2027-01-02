@@ -8,6 +8,23 @@ SPDX-License-Identifier: MIT
 
 # Changes
 
+## Version v13.0.0 (released 2027-01-02)
+
+- feat: remove custom args input from the REST API and the administration UI
+  - BREAKING: `custom_args` is removed from the jobs and runs REST API.
+  - BREAKING: `run_args` is no longer accepted as input, it is built from
+    `args`.
+  - Custom args can only be configured directly in the database. Existing ones
+    are kept and still used: review them when upgrading.
+- fix(schema): remove custom args from the run arguments
+- build: bump min required Python to 3.14
+- fix(i18n): fix Trans messages and plurals
+- deps(i18n): upgrade frontend translations
+- fix(i18n): disable fuzzy translations
+- fix: allow administrator users to read job logs
+- refactor: use API endpoint name instead of URL in admin views
+- docs: remove docs directory and switch to md formatting
+
 ## Version v12.0.2 (released 2026-11-19)
 
 - fix(tests): Check if last successful run is picked up
