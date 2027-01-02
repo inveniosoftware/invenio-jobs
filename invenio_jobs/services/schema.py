@@ -359,6 +359,13 @@ class RunSchema(Schema, FieldPermissionsMixin):
         validate=LazyOneOf(choices=lambda: current_jobs.queues.keys()),
     )
 
+    @post_load
+    def remove_custom_args(self, obj, many=False, **kwargs):
+        """Remove custom args, whatever the schema of the job type accepts."""
+        if obj.get("args"):
+            obj["args"].pop("custom_args", None)
+        return obj
+
 
 class LogContextSchema(Schema):
     """Schema for the job context with required job_id and dynamic fields."""
