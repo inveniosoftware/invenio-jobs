@@ -16,20 +16,11 @@ import {
   ErrorMessage,
 } from "@js/invenio_administration";
 import ReactJson from "@microlink/react-json-view";
-import {
-  Accordion,
-  Icon,
-  Modal,
-  Button,
-  Divider,
-  Message,
-  Header,
-} from "semantic-ui-react";
+import { Accordion, Icon, Modal, Button, Header } from "semantic-ui-react";
 import { Form, Formik } from "formik";
 import { Form as SemanticForm } from "semantic-ui-react";
 import { i18next } from "@translations/invenio_jobs/i18next";
-import { Trans } from "react-i18next";
-import { Input, Dropdown, TextArea } from "react-invenio-forms";
+import { Input, Dropdown } from "react-invenio-forms";
 
 export class RunActionForm extends Component {
   state = { activeIndex: -1 };
@@ -124,29 +115,6 @@ export class RunActionForm extends Component {
                         {i18next.t("Reference configuration of this job:")}
                       </Header>
                       <ReactJson src={jsonData} name={null} />
-                    </Accordion.Content>
-                    <Accordion.Content active={activeIndex === 0}>
-                      <Divider />
-                      <Message info>
-                        <Trans>
-                          <b>Custom args:</b> when provided, the input below
-                          will override any arguments specified above.
-                        </Trans>
-                      </Message>
-                      <TextArea
-                        {...generateFieldProps(
-                          "custom_args",
-                          _get(actionSchema, "custom_args"),
-                          undefined,
-                          true,
-                          actionSchema["custom_args"],
-                          props,
-                          actionSchema,
-                          formData,
-                          mapFormFields
-                        )}
-                        fieldSchema={_get(actionSchema, "custom_args")}
-                      />
                     </Accordion.Content>
                   </Accordion>
                   {!isEmpty(error) && (
