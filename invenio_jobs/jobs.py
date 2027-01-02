@@ -91,7 +91,7 @@ class JobType(ABC):
         :param job_obj (Job): the Job object.
         :param since (datetime): last time the job was executed.
         :param custom_args (dict): when provided, takes precedence over any other
-            provided argument.
+            provided argument. Can only be configured in the database.
         :return: a dict of arguments to be injected on task execution.
         """
         if custom_args:
