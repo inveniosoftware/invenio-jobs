@@ -95,7 +95,7 @@ class JobType(ABC):
             job_obj (Job): the Job object.
             since (datetime): last time the job was executed.
             custom_args (dict): when provided, takes precedence over any other
-                provided argument.
+                provided argument. Can only be configured in the database.
 
         Returns:
             dict: arguments to be injected on task execution.
