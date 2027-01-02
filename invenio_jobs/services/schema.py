@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from dateutil.parser import isoparse
 from invenio_i18n import lazy_gettext as _
 from invenio_users_resources.services import schemas as user_schemas
-from marshmallow import EXCLUDE, Schema, fields, pre_dump, pre_load, validate
+from marshmallow import EXCLUDE, Schema, fields, post_load, pre_dump, pre_load, validate
 from marshmallow_oneofschema import OneOfSchema
 from marshmallow_utils.fields import SanitizedUnicode, TZDateTime
 from marshmallow_utils.permissions import FieldPermissionsMixin
@@ -236,6 +236,13 @@ class RunSchema(Schema, FieldPermissionsMixin):
     queue = fields.String(
         validate=LazyOneOf(choices=lambda: current_jobs.queues.keys()),
     )
+
+    @post_load
+    def remove_custom_args(self, obj, many=False, **kwargs):
+        """Remove custom args, whatever the schema of the job type accepts."""
+        if obj.get("args"):
+            obj["args"].pop("custom_args", None)
+        return obj
 
 
 class LogContextSchema(Schema):

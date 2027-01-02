@@ -13,9 +13,12 @@ from time import sleep
 from unittest.mock import patch
 
 import pytest
+from marshmallow import Schema, fields
 
 from invenio_jobs.logging.jobs import set_job_context
 from invenio_jobs.models import Run
+from invenio_jobs.proxies import current_jobs
+from invenio_jobs.services.schema import RunSchema
 from invenio_jobs.tasks import execute_run
 
 
@@ -661,3 +664,29 @@ def test_run_ignores_custom_args(mock_apply_async, app, db, client, user, jobs):
 
     run = Run.query.filter_by(id=res.json["id"]).one()
     assert run.args == {"since": None}
+
+
+def test_run_schema_removes_custom_args(app):
+    """Test that custom args are removed even if the job type accepts them."""
+
+    class JobTypeSchema(Schema):
+        """Arguments of a job type that declares custom args."""
+
+        job_arg_schema = fields.String()
+        other = fields.String()
+        custom_args = fields.Raw()
+
+    with patch.object(
+        type(current_jobs.registry), "schemas", {"JobTypeSchema": JobTypeSchema}
+    ):
+        data = RunSchema().load(
+            {
+                "args": {
+                    "job_arg_schema": "JobTypeSchema",
+                    "other": "value",
+                    "custom_args": {"custom_arg1": "value1"},
+                }
+            }
+        )
+
+    assert data["args"] == {"job_arg_schema": "JobTypeSchema", "other": "value"}
