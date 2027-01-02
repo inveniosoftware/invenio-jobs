@@ -11,9 +11,12 @@ from time import sleep
 from unittest.mock import patch
 
 import pytest
+from marshmallow import Schema, fields
 
 from invenio_jobs.logging.jobs import EMPTY_JOB_CTX, job_context
 from invenio_jobs.models import Job, Run, RunStatusEnum
+from invenio_jobs.proxies import current_jobs
+from invenio_jobs.services.schema import RunSchema
 from invenio_jobs.tasks import execute_run
 
 
@@ -833,3 +836,66 @@ def test_custom_args_are_database_only(mock_apply_async, app, db, client, user, 
 
     run = Run.query.filter_by(id=res.json["id"]).one()
     assert run.args == custom_args
+
+
+def test_run_schema_removes_custom_args(app):
+    """Test that custom args are removed even if the job type accepts them."""
+
+    class JobTypeSchema(Schema):
+        """Arguments of a job type that declares custom args."""
+
+        job_arg_schema = fields.String()
+        other = fields.String()
+        custom_args = fields.Raw()
+
+    with patch.object(
+        type(current_jobs.registry), "schemas", {"JobTypeSchema": JobTypeSchema}
+    ):
+        data = RunSchema().load(
+            {
+                "args": {
+                    "job_arg_schema": "JobTypeSchema",
+                    "other": "value",
+                    "custom_args": {"custom_arg1": "value1"},
+                }
+            }
+        )
+
+    assert data["args"] == {"job_arg_schema": "JobTypeSchema", "other": "value"}
+
+
+@patch.object(execute_run, "apply_async")
+def test_manual_run_arguments(mock_apply_async, app, db, client, user, jobs):
+    """Test the arguments of a manual run, without and with stored custom args."""
+    client = user.login(client)
+    url = f"/jobs/{jobs.simple.id}/runs"
+    payload = {
+        "title": "Manual run",
+        "queue": "celery",
+        "args": {
+            "job_arg_schema": "PredefinedArgsSchema",
+            "since": "2025-11-20T12:18:00+00:00",
+        },
+    }
+
+    def run_args(data):
+        res = client.post(url, json=data)
+        assert res.status_code == 201
+        return Run.query.filter_by(id=res.json["id"]).one().args
+
+    # The removed input is ignored
+    built_args = {"since": "2025-11-20T12:18:00+00:00"}
+    assert (
+        run_args({**payload, "custom_args": '{"custom_arg1": "value1"}'}) == built_args
+    )
+
+    # With custom args stored in the database, the explicit arguments are used
+    custom_args = {"stored_arg": "value"}
+    job = Job.query.filter_by(id=jobs.simple.id).one()
+    job.run_args = {"custom_args": custom_args}
+    db.session.commit()
+    assert run_args(payload) == {"since": "2025-11-20T12:18:00+00:00"}
+
+    # Without explicit arguments, the stored ones are used
+    payload.pop("args")
+    assert run_args(payload) == custom_args
