@@ -15,6 +15,7 @@ from unittest.mock import patch
 import pytest
 
 from invenio_jobs.logging.jobs import set_job_context
+from invenio_jobs.models import Run
 from invenio_jobs.tasks import execute_run
 
 
@@ -642,3 +643,21 @@ def test_job_template_args(mock_apply_async, app, db, client, user):
         },
     }
     assert res.json == expected_run
+
+
+@patch.object(execute_run, "apply_async")
+def test_run_ignores_custom_args(mock_apply_async, app, db, client, user, jobs):
+    """Test that a run uses only the arguments built by the job type."""
+    client = user.login(client)
+    res = client.post(
+        f"/jobs/{jobs.simple.id}/runs",
+        json={
+            "title": "Manual run",
+            "queue": "celery",
+            "custom_args": '{"custom_arg1": "value1"}',
+        },
+    )
+    assert res.status_code == 201
+
+    run = Run.query.filter_by(id=res.json["id"]).one()
+    assert run.args == {"since": None}

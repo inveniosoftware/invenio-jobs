@@ -8,14 +8,13 @@
 """Service schemas."""
 
 import inspect
-import json
 from copy import deepcopy
 from datetime import datetime, timezone
 
 from dateutil.parser import isoparse
 from invenio_i18n import lazy_gettext as _
 from invenio_users_resources.services import schemas as user_schemas
-from marshmallow import EXCLUDE, Schema, fields, post_load, pre_dump, pre_load, validate
+from marshmallow import EXCLUDE, Schema, fields, pre_dump, pre_load, validate
 from marshmallow_oneofschema import OneOfSchema
 from marshmallow_utils.fields import SanitizedUnicode, TZDateTime
 from marshmallow_utils.permissions import FieldPermissionsMixin
@@ -234,25 +233,9 @@ class RunSchema(Schema, FieldPermissionsMixin):
             "depends_on": "task",
         },
     )
-    custom_args = fields.Raw(
-        load_default=dict,
-        allow_none=True,
-        metadata={
-            "title": "Custom args",
-            "description": "Advanced configuration for seasoned administrators.",
-        },
-    )
     queue = fields.String(
         validate=LazyOneOf(choices=lambda: current_jobs.queues.keys()),
     )
-
-    @post_load
-    def pick_args(self, obj, many, **kwargs):
-        """Choose custom or default args."""
-        custom_args = obj.pop("custom_args")
-        if custom_args:
-            obj["args"] = json.loads(custom_args)
-        return obj
 
 
 class LogContextSchema(Schema):
